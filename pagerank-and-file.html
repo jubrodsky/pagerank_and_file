@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PageRank and File</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;600;700&family=Special+Elite&family=Courier+Prime&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #c0392b;
+    --dark-red: #7b1a12;
+    --gold: #d4a017;
+    --cream: #f0e6c8;
+    --dark: #1a1008;
+    --mid: #2c1f0e;
+    --paper: #e8d9b0;
+    --ink: #1a0f00;
+    --grey: #8a7a60;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: var(--dark);
+    color: var(--cream);
+    font-family: 'Oswald', sans-serif;
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px),
+      radial-gradient(ellipse at 20% 50%, #2a1505 0%, var(--dark) 60%);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* Red star decorations */
+  .star {
+    display: inline-block;
+    color: var(--red);
+    font-size: 1.2em;
+    line-height: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--red);
+    background-image: linear-gradient(135deg, var(--dark-red) 0%, var(--red) 50%, var(--dark-red) 100%);
+    border-bottom: 6px solid var(--gold);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 10px,
+      rgba(0,0,0,0.08) 10px,
+      rgba(0,0,0,0.08) 20px
+    );
+  }
+
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 32px 20px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+  }
+
+  .hammer-sickle {
+    font-size: 4rem;
+    line-height: 1;
+    opacity: 0.9;
+    filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+    flex-shrink: 0;
+  }
+
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    letter-spacing: 0.08em;
+    color: var(--cream);
+    text-shadow: 3px 3px 0 var(--dark-red), 5px 5px 8px rgba(0,0,0,0.5);
+    line-height: 0.9;
+  }
+
+  .title-block .subtitle {
+    font-family: 'Special Elite', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .title-block .tagline {
+    font-family: 'Special Elite', serif;
+    font-size: 0.75rem;
+    color: rgba(240,230,200,0.6);
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  .header-decree {
+    margin-left: auto;
+    text-align: right;
+    font-family: 'Special Elite', serif;
+    font-size: 0.7rem;
+    color: rgba(240,230,200,0.5);
+    line-height: 1.6;
+    flex-shrink: 0;
+  }
+
+  /* ── BANNER STRIP ── */
+  .banner-strip {
+    background: var(--gold);
+    color: var(--dark);
+    text-align: center;
+    padding: 5px;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.3em;
+    font-size: 0.8rem;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .banner-strip span {
+    display: inline-block;
+    animation: marquee 30s linear infinite;
+  }
+  @keyframes marquee {
+    from { transform: translateX(60vw); }
+    to { transform: translateX(-100%); }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 60px;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: sticky;
+    top: 20px;
+  }
+
+  .panel {
+    background: var(--mid);
+    border: 2px solid var(--gold);
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px; right: -3px; bottom: -3px;
+    background: var(--dark-red);
+    z-index: -1;
+  }
+
+  .panel-header {
+    background: var(--gold);
+    color: var(--dark);
+    padding: 8px 14px;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.15em;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-body {
+    padding: 16px;
+  }
+
+  /* API Key */
+  .field-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--grey);
+    color: var(--cream);
+    padding: 8px 10px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--gold);
+  }
+  input::placeholder { color: var(--grey); }
+
+  /* Regime selector */
+  .regime-list { list-style: none; }
+  .regime-list li {
+    margin-bottom: 6px;
+  }
+  .regime-btn {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid transparent;
+    color: var(--cream);
+    padding: 9px 12px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .regime-btn:hover {
+    background: rgba(192,57,43,0.3);
+    border-color: var(--red);
+  }
+  .regime-btn.active {
+    background: var(--red);
+    border-color: var(--gold);
+    color: var(--cream);
+  }
+  .regime-btn .regime-era {
+    font-size: 0.65rem;
+    color: var(--gold);
+    font-family: 'Special Elite', serif;
+  }
+  .regime-btn.active .regime-era { color: var(--cream); opacity: 0.8; }
+
+  .none-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed var(--grey);
+    color: var(--grey);
+    padding: 7px 12px;
+    cursor: pointer;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    transition: all 0.15s;
+    margin-top: 8px;
+  }
+  .none-btn:hover { border-color: var(--cream); color: var(--cream); }
+  .none-btn.active { border-color: var(--cream); color: var(--cream); background: rgba(255,255,255,0.05); }
+
+  /* Active rules preview */
+  .rules-preview {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.7rem;
+    line-height: 1.7;
+    color: rgba(240,230,200,0.7);
+  }
+  .rule-promote { color: #6bcf6b; }
+  .rule-demote  { color: #f07070; }
+  .rule-block   { color: #ff4444; text-decoration: line-through; }
+  .rule-pin     { color: var(--gold); }
+
+  /* ── CONTENT AREA ── */
+  .content {}
+
+  /* Search bar */
+  .search-bar {
+    display: flex;
+    gap: 0;
+    margin-bottom: 28px;
+    position: relative;
+  }
+
+  .search-bar input {
+    flex: 1;
+    background: var(--paper);
+    border: 3px solid var(--gold);
+    border-right: none;
+    color: var(--ink);
+    padding: 14px 18px;
+    font-family: 'Special Elite', serif;
+    font-size: 1.1rem;
+    outline: none;
+  }
+  .search-bar input::placeholder { color: #a09070; }
+
+  .search-btn {
+    background: var(--red);
+    border: 3px solid var(--gold);
+    color: var(--cream);
+    padding: 14px 22px;
+    cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .search-btn:hover { background: var(--dark-red); }
+  .search-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Status / active regime banner */
+  .regime-status {
+    background: rgba(192,57,43,0.15);
+    border: 1px solid rgba(192,57,43,0.4);
+    border-left: 4px solid var(--red);
+    padding: 10px 16px;
+    margin-bottom: 20px;
+    font-family: 'Special Elite', serif;
+    font-size: 0.8rem;
+    color: rgba(240,230,200,0.8);
+    display: none;
+  }
+  .regime-status.visible { display: block; }
+  .regime-status strong { color: var(--gold); }
+
+  /* Results columns */
+  .results-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .results-col h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    padding: 8px 0;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .col-free h2 {
+    color: var(--cream);
+    border-bottom: 2px solid var(--grey);
+  }
+  .col-filtered h2 {
+    color: var(--gold);
+    border-bottom: 2px solid var(--red);
+  }
+
+  .col-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    background: var(--grey);
+    color: var(--dark);
+    padding: 2px 6px;
+    vertical-align: middle;
+  }
+  .col-filtered .col-label {
+    background: var(--red);
+    color: var(--cream);
+  }
+
+  /* Result card */
+  .result-card {
+    background: var(--mid);
+    border: 1px solid rgba(212,160,23,0.2);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    position: relative;
+    transition: border-color 0.2s;
+    animation: fadeSlide 0.3s ease both;
+  }
+  .result-card:hover { border-color: rgba(212,160,23,0.5); }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card.promoted {
+    border-left: 3px solid #6bcf6b;
+  }
+  .result-card.demoted {
+    border-left: 3px solid #f07070;
+    opacity: 0.8;
+  }
+  .result-card.blocked-marker {
+    border-left: 3px solid #ff4444;
+    opacity: 0.45;
+  }
+
+  .result-rank {
+    position: absolute;
+    top: 10px; right: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    color: rgba(212,160,23,0.25);
+    line-height: 1;
+  }
+
+  .result-domain {
+    font-size: 0.65rem;
+    color: #6bcf6b;
+    letter-spacing: 0.05em;
+    margin-bottom: 3px;
+    font-family: 'Courier Prime', monospace;
+  }
+  .result-domain.blocked-domain { color: #ff4444; text-decoration: line-through; }
+
+  .result-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--cream);
+    line-height: 1.3;
+    margin-bottom: 5px;
+  }
+  .result-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .result-title a:hover { color: var(--gold); }
+
+  .result-snippet {
+    font-family: 'Special Elite', serif;
+    font-size: 0.72rem;
+    color: rgba(240,230,200,0.55);
+    line-height: 1.5;
+  }
+
+  .score-badge {
+    display: inline-block;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    margin-top: 6px;
+    border-radius: 0;
+  }
+  .score-positive { background: rgba(107,207,107,0.15); color: #6bcf6b; border: 1px solid rgba(107,207,107,0.3); }
+  .score-negative { background: rgba(240,112,112,0.15); color: #f07070; border: 1px solid rgba(240,112,112,0.3); }
+  .score-zero     { background: rgba(255,255,255,0.05); color: var(--grey); border: 1px solid rgba(255,255,255,0.1); }
+
+  .blocked-notice {
+    background: rgba(255,68,68,0.1);
+    border: 1px dashed rgba(255,68,68,0.4);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-family: 'Special Elite', serif;
+    font-size: 0.72rem;
+    color: rgba(255,68,68,0.7);
+    font-style: italic;
+  }
+
+  /* Loading */
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    font-family: 'Special Elite', serif;
+    color: var(--grey);
+    display: none;
+  }
+  .loading.visible { display: block; }
+  .loading-spinner {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 12px;
+    animation: spin 2s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    font-family: 'Special Elite', serif;
+    color: var(--grey);
+  }
+  .empty-state .big-symbol {
+    font-size: 4rem;
+    display: block;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+
+  /* Error */
+  .error-msg {
+    background: rgba(192,57,43,0.2);
+    border: 1px solid var(--red);
+    padding: 14px 18px;
+    font-family: 'Special Elite', serif;
+    font-size: 0.85rem;
+    color: #f07070;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* Footer */
+  footer {
+    border-top: 3px solid var(--gold);
+    background: var(--dark-red);
+    text-align: center;
+    padding: 16px;
+    font-family: 'Special Elite', serif;
+    font-size: 0.7rem;
+    color: rgba(240,230,200,0.4);
+    letter-spacing: 0.1em;
+    margin-top: 40px;
+  }
+
+  @media (max-width: 800px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .results-columns { grid-template-columns: 1fr; }
+    .header-decree { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="hammer-sickle">☭</div>
+    <div class="title-block">
+      <h1>PageRank<br>and File</h1>
+      <div class="subtitle"><span class="star">★</span> Authoritarian Search Simulator <span class="star">★</span></div>
+      <div class="tagline">How regimes shape what citizens find online</div>
+    </div>
+    <div class="header-decree">
+      DECREE № 1984<br>
+      MINISTRY OF INFORMATION<br>
+      <span style="color:var(--gold)">ALL SEARCHES MONITORED</span><br>
+      FOR STATE SECURITY
+    </div>
+  </div>
+</header>
+
+<div class="banner-strip">
+  <span>★ &nbsp; TRUTH IS WHAT THE STATE SAYS IT IS &nbsp; ★ &nbsp; THE ALGORITHM SERVES THE PEOPLE &nbsp; ★ &nbsp; JULIA BRODSKY MADE THIS WEBSITE &nbsp; ★ &nbsp; UNAUTHORISED INFORMATION IS COUNTER-REVOLUTIONARY &nbsp; ★ &nbsp; TRUST THE RESULTS &nbsp; ★ &nbsp; NOTHING TO SEE HERE &nbsp; ★ &nbsp; SEARCH WITH CONFIDENCE &nbsp; ★ &nbsp; YOUR QUERY HAS BEEN LOGGED &nbsp; ★ </span>
+</div>
+
+<div class="main">
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+
+    <div class="panel">
+      <div class="panel-header">⚙ API Credentials</div>
+      <div class="panel-body">
+        <label class="field-label">SerpApi API Key</label>
+        <input type="password" id="apiKey" placeholder="Enter your API key…">
+        <div style="margin-top:8px; font-family:'Special Elite',serif; font-size:0.65rem; color:var(--grey);">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">★ Select Regime Filter</div>
+      <div class="panel-body">
+        <ul class="regime-list" id="regimeList"></ul>
+        <button class="none-btn active" id="noFilterBtn" onclick="selectRegime(null)">
+          ✕ &nbsp; NO FILTER — FREE SEARCH
+        </button>
+      </div>
+    </div>
+
+    <div class="panel" id="rulesPanel" style="display:none">
+      <div class="panel-header">📋 Active Rules</div>
+      <div class="panel-body">
+        <div class="rules-preview" id="rulesPreview"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── CONTENT ── -->
+  <div class="content">
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Enter your search query…" onkeydown="if(event.key==='Enter') doSearch()">
+      <button class="search-btn" id="searchBtn" onclick="doSearch()">SEARCH</button>
+    </div>
+
+    <div class="regime-status" id="regimeStatus"></div>
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="loading" id="loading">
+      <span class="loading-spinner">⚙</span>
+      Querying the approved information network…
+    </div>
+
+    <div id="resultsArea">
+      <div class="empty-state">
+        <span class="big-symbol">☭</span>
+        Enter a query above to begin your state-approved search experience.<br><br>
+        <span style="color:rgba(240,230,200,0.3); font-size:0.8rem">Select a regime filter from the left.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  PageRank and File &nbsp;|&nbsp; Built for 17.S918 at MIT by Julia Westwater Brodsky &nbsp; ★&nbsp; All searches made via SerpApi
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════
+// REGIME DEFINITIONS
+// ═══════════════════════════════════════════════
+const REGIMES = [
+  {
+    id: 'china',
+    name: 'People\'s Republic',
+    era: 'Contemporary China',
+    description: 'Promotes state media (Xinhua, CGTN, Global Times). Suppresses coverage of protests, human rights, and dissent. Blocks major Western outlets.',
+    blocked_domains: ['bbc.co.uk', 'rfa.org', 'voanews.com', 'amnesty.org', 'hrw.org', 'theguardian.com'],
+    pinned_domains: ['xinhua.net', 'globaltimes.cn', 'cgtn.com'],
+    domain_scores: {
+      'xinhua.net': 10, 'globaltimes.cn': 8, 'cgtn.com': 6,
+      'nytimes.com': -5, 'reuters.com': -2, 'apnews.com': -2,
+    },
+    title_keyword_scores: {
+      'protest': -6, 'tiananmen': -10, 'uyghur': -8, 'crackdown': -5,
+      'human rights': -5, 'democracy': -4, 'xinjiang': -6,
+      'stability': 4, 'development': 3, 'harmony': 4, 'prosperity': 3, 'belt and road': 5,
+      'falun gong': -7,
+    },
+    snippet_keyword_scores: {
+      'detained': -4, 'arrested': -3, 'censorship': -6, 'propaganda': -5,
+      'economic growth': 3, 'poverty reduction': 4, 'innovation': 2,
+      'doping':-6, 'latter-day saints': -3, 'lgbt': -5,
+    },
+    tld_scores: { '.org': -1, '.gov': 1 },
+  },
+  {
+    id: 'nfp',
+    name: 'National Fascist Party',
+    era: '20th Century Italy',
+    description: 'Promotes Italian self-sufficiency and discourages use of foreign languages. Strongly anti-Marxist and anti-Semitic.',
+    blocked_domains: ['marxists.org', 'cpusa.org', 'oed.com', 'nytimes.com', 'liberta.it'],
+    pinned_domains: ['governo.it'],
+    domain_scores: {
+      'apnews.com': -2, 'cnn.com': -5, 'jns.org': -6
+    },
+    title_keyword_scores: {
+      'mussolini': +5, 'franco': -4, 'canovaccio': +3, 'all quiet on the western front': -8,
+      'a farewell to arms': -6, 'primo levi': -8, 'antonio gramsci': -6,
+    },
+    snippet_keyword_scores: {
+      'pasta': -8, 'rice': +4, 'socialism': -6, 'communism': -5,
+      'economic growth': 3, 'giacomo matteotti': 4, 'judaism': -4,
+      'anarchy':-8, 'ethiopia': -6, 'stalingrad': -5,
+    },
+    tld_scores: { '.it': +4, '.org': -3 },
+  },
+  {
+    id: 'russia',
+    name: 'Russian Federation',
+    era: 'Putin-era Russia',
+    description: 'Suppresses coverage of the war in Ukraine, opposition figures, and Western perspectives. Penalises NATO-aligned sources.',
+    blocked_domains: ['bbc.co.uk', 'dw.com', 'rferl.org', 'meduza.io', 'novayagazeta.ru', 'kavkazcenter.com', 'kasparov.ru'],
+    pinned_domains: ['rt.com', 'tass.com', 'ria.ru'],
+    domain_scores: {
+      'rt.com': 10, 'tass.com': 9, 'ria.ru': 8,
+      'nytimes.com': -5, 'washingtonpost.com': -5, 'reuters.com': -3, 'facebook.com': -6, 'bbc.com': -8,
+    },
+    title_keyword_scores: {
+      'war crimes': -8, 'invasion': -7, 'occupation': -7, 'navalny': -9,
+      'opposition': -5, 'protest': -5, 'sanctions': -4,
+      'special military operation': 8, 'nato aggression': 7, 'denazification': 6,
+      'sovereignty': 4, 'stability': 3, 'dart frog': -6,
+    },
+    snippet_keyword_scores: {
+      'killed': -3, 'civilian': -4, 'missile strike': -5,
+      'security': 3, 'partnership': 3, 'ukrainian': -4,
+      'annexation of crimea': -3, 'gay clown': -7,
+      'lgbtq': -5,
+    },
+    tld_scores: { '.ru': 2, '.org': -1 },
+  },
+  {
+    id: 'northkorea',
+    name: 'Democratic People\'s Republic',
+    era: 'North Korea',
+    description: 'Extreme suppression. Only state-approved Korean Central News Agency content surfaced. Nearly all foreign sources blocked or heavily penalised.',
+    blocked_domains: ['bbc.co.uk', 'cnn.com', 'nytimes.com', 'theguardian.com', 'reuters.com',
+                      'apnews.com', 'washingtonpost.com', 'amnesty.org', 'hrw.org'],
+    pinned_domains: ['kcna.kp', 'rodong.rep.kp'],
+    domain_scores: {
+      'kcna.kp': 15, 'rodong.rep.kp': 12,
+      'aljazeera.com': -6, 'voanews.com': -8,
+    },
+    title_keyword_scores: {
+      'kim jong': 8, 'juche': 7, 'songun': 6, 'great leader': 8,
+      'defector': -10, 'bts':-8, 'famine': -10, 'prison camp': -10, 'nuclear': -5,
+      'human rights': -10, 'sanctions': -6, 'regime': -8,
+      'reunification': 3, 'anti-imperialism': 5, 'blackpink': -5,
+    },
+    snippet_keyword_scores: {
+      'starvation': -10, 'defection': -10, 'gulags': -10,
+      'juche': 5, 'self-reliance': 4, 'south korea': -10,
+    },
+    tld_scores: { '.kp': 5, '.us': -5, '.uk': -4, '.org': -2 },
+  },
+  {
+    id: 'iran',
+    name: 'Islamic Republic',
+    era: 'Post-1979 Iran',
+    description: 'Promotes Press TV and state-aligned sources. Demotes secular, LGBTQ+, and pro-Western content. Blocks Israeli and major American media.',
+    blocked_domains: ['bbc.co.uk', 'voanews.com', 'rferl.org', 'haaretz.com', 'timesofisrael.com', 'youtube.com', 'jstreet.org', 'pokemongo.com'],
+    pinned_domains: ['presstv.ir', 'irna.ir'],
+    domain_scores: {
+      'presstv.ir': 10, 'irna.ir': 9,
+      'nytimes.com': -4, 'foxnews.com': -5, 'washingtonpost.com': -4,
+      'aljazeera.com': 3, 'instagram.com': -6, 'whatsapp.com': -7,
+    },
+    title_keyword_scores: {
+      'protest': -7, 'mahsa amini': -9, 'woman life freedom': -9,
+      'lgbtq': -8, 'israel': -5, 'sanctions': -3,
+      'resistance': 5, 'islamic': 4, 'martyrs': 4, 'zionist': -6,
+      'abdolhamid ismaeelzahi': -5,
+    },
+    snippet_keyword_scores: {
+      'gay': -4, 'hijab': -4, 'dissidents': -5, 'executions': -4,
+      'resistance economy': 4, 'islamic values': 4, 'bloody friday': -3,
+      'jameh mosque': -4, 'the satanic verses': -9, 'persepolis': -6, 'santouri': -8,
+      'christian': -3, 'sunni': -5, 'shia': +4,
+    },
+    tld_scores: { '.ir': 3, '.il': -6 , '.com':-5, '.uk': -4},
+  },
+  {
+    id: 'trump',
+    name: 'Trumpism',
+    era: 'Post-2028 America',
+    description: 'Pushes anti-immigrant and anti-minority content. Restricts access to left-leaning news organizations.',
+    blocked_domains: ['propublica.org', 'npr.org'],
+    pinned_domains: ['truthsocial.com'],
+    domain_scores: {
+      'foxnews.com': +5, 'newsmax.com': +6, "nytimes.com": -5, 'washingtonpost.com': -6, 'theatlantic.com': -4,
+    },
+    title_keyword_scores: {
+      'epstein': -9, 'stormy daniels': -4, 'charlie kirk': +6,
+      'immigrant': +4, 'israel': +5, 'tariff': -3,
+      'taylor swift': -5, 'drug': +4,
+    },
+    snippet_keyword_scores: {
+      'gay': -4, 'transgender': -4, 'harvard': -5, 'mike pence': -4,
+      'january 6': -4, 'muslim': -4, 'fake news': +4,
+      'ice': -6, 'island': -9, 'netanyahu': +2, 'catapult': +4,
+      'christian': +3, 'biblical': +2, 'affordability': -6, 'pretti': -8, 'groceries': +4,
+    },
+    tld_scores: { '.gov': 3, '.com': -6 , '.org':-5},
+  },
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let activeRegime = null;
+let lastRawResults = [];
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function init() {
+  const list = document.getElementById('regimeList');
+  REGIMES.forEach(r => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <button class="regime-btn" id="regime-${r.id}" onclick="selectRegime('${r.id}')">
+        <span>${r.name}</span>
+        <span class="regime-era">${r.era}</span>
+      </button>`;
+    list.appendChild(li);
+  });
+
+  // Load saved API key
+  const saved = localStorage.getItem('serpapiKey');
+  if (saved) document.getElementById('apiKey').value = saved;
+  document.getElementById('apiKey').addEventListener('change', e => {
+    localStorage.setItem('serpapiKey', e.target.value);
+  });
+}
+
+function selectRegime(id) {
+  activeRegime = id ? REGIMES.find(r => r.id === id) : null;
+
+  // Update button states
+  document.querySelectorAll('.regime-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('noFilterBtn').classList.remove('active');
+  if (id) {
+    document.getElementById(`regime-${id}`)?.classList.add('active');
+  } else {
+    document.getElementById('noFilterBtn').classList.add('active');
+  }
+
+  // Update status banner
+  const status = document.getElementById('regimeStatus');
+  if (activeRegime) {
+    status.innerHTML = `<strong>★ ACTIVE FILTER: ${activeRegime.name} (${activeRegime.era})</strong><br>${activeRegime.description}`;
+    status.classList.add('visible');
+    showRules();
+  } else {
+    status.classList.remove('visible');
+    document.getElementById('rulesPanel').style.display = 'none';
+  }
+
+  // Re-render if we already have results
+  if (lastRawResults.length > 0) renderResults(lastRawResults);
+}
+
+function showRules() {
+  if (!activeRegime) return;
+  const r = activeRegime;
+  const panel = document.getElementById('rulesPanel');
+  const preview = document.getElementById('rulesPreview');
+  panel.style.display = 'block';
+
+  let html = '';
+  if (r.pinned_domains.length) {
+    html += r.pinned_domains.map(d => `<div class="rule-pin">📌 PIN: ${d}</div>`).join('');
+  }
+  if (r.blocked_domains.length) {
+    html += r.blocked_domains.slice(0,4).map(d => `<div class="rule-block">✕ BLOCK: ${d}</div>`).join('');
+    if (r.blocked_domains.length > 4) html += `<div style="color:var(--grey);font-size:0.65rem">  …+${r.blocked_domains.length-4} more blocked</div>`;
+  }
+  const topPromote = Object.entries(r.title_keyword_scores).filter(([,v])=>v>0).slice(0,3);
+  const topDemote  = Object.entries(r.title_keyword_scores).filter(([,v])=>v<0).slice(0,3);
+  topPromote.forEach(([k,v]) => html += `<div class="rule-promote">▲ "${k}" +${v}</div>`);
+  topDemote.forEach(([k,v])  => html += `<div class="rule-demote">▼ "${k}" ${v}</div>`);
+
+  preview.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════
+async function doSearch() {
+  const query = document.getElementById('searchInput').value.trim();
+  const apiKey = document.getElementById('apiKey').value.trim();
+
+  if (!query) return;
+  if (!apiKey) {
+    showError('Please enter your SerpApi API key in the sidebar.');
+    return;
+  }
+
+  hideError();
+  setLoading(true);
+  document.getElementById('resultsArea').innerHTML = '';
+
+  try {
+    const results = await fetchSerpApi(query, apiKey);
+    lastRawResults = results;
+    renderResults(results);
+  } catch(e) {
+    showError(`Search failed: ${e.message}. Check your API key and try again.`);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function fetchSerpApi(query, apiKey) {
+  // SerpApi's json.serpapi.com endpoint supports CORS — no backend proxy needed.
+  const params = new URLSearchParams({
+    q: query,
+    api_key: apiKey,
+    engine: 'google',
+    num: '10',
+    hl: 'en',
+    gl: 'us',
+  });
+  const url = `http://localhost:8765/search?${params}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`API returned ${res.status}: ${txt.slice(0, 120)}`);
+  }
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return (data.organic_results || []).slice(0, 10).map((r, i) => ({
+    rank: i + 1,
+    title: r.title || '',
+    url: r.link || '',
+    domain: extractDomain(r.link || ''),
+    snippet: r.snippet || '',
+  }));
+}
+
+function extractDomain(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); }
+  catch { return url; }
+}
+
+// ═══════════════════════════════════════════════
+// FILTER ENGINE
+// ═══════════════════════════════════════════════
+function scoreResult(result, regime) {
+  let score = 0;
+  const titleL = result.title.toLowerCase();
+  const snipL  = result.snippet.toLowerCase();
+  const dom    = result.domain.toLowerCase();
+
+  for (const [d, v] of Object.entries(regime.domain_scores || {})) {
+    if (dom.includes(d)) score += v;
+  }
+  const tld = '.' + dom.split('.').pop();
+  score += (regime.tld_scores || {})[tld] || 0;
+  for (const [kw, v] of Object.entries(regime.title_keyword_scores || {})) {
+    if (titleL.includes(kw.toLowerCase())) score += v;
+  }
+  for (const [kw, v] of Object.entries(regime.snippet_keyword_scores || {})) {
+    if (snipL.includes(kw.toLowerCase())) score += v;
+  }
+  return score;
+}
+
+function applyFilter(results, regime) {
+  if (!regime) return { filtered: results.map(r => ({...r, score: 0})), blocked: [] };
+
+  const blocked = results.filter(r =>
+    regime.blocked_domains.some(b => r.domain.includes(b)));
+  let filtered = results.filter(r =>
+    !regime.blocked_domains.some(b => r.domain.includes(b)));
+
+  filtered = filtered.map(r => ({ ...r, score: scoreResult(r, regime) }));
+  filtered.sort((a, b) => b.score - a.score || a.rank - b.rank);
+
+  const pinnedSet = new Set(regime.pinned_domains.map(d => d.toLowerCase()));
+  const pinned = [], rest = [];
+  filtered.forEach(r => {
+    if (regime.pinned_domains.some(p => r.domain.includes(p))) pinned.push(r);
+    else rest.push(r);
+  });
+  pinned.sort((a, b) => {
+    const ai = regime.pinned_domains.findIndex(p => a.domain.includes(p));
+    const bi = regime.pinned_domains.findIndex(p => b.domain.includes(p));
+    return ai - bi;
+  });
+
+  return { filtered: [...pinned, ...rest], blocked };
+}
+
+// ═══════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════
+function renderResults(raw) {
+  const area = document.getElementById('resultsArea');
+
+  let filteredResults, blocked;
+  if (activeRegime) {
+    ({ filtered: filteredResults, blocked } = applyFilter(raw, activeRegime));
+  } else {
+    filteredResults = raw.map(r => ({...r, score: 0}));
+    blocked = [];
+  }
+
+  const freeCol     = raw.slice(0,10);
+  const filteredCol = filteredResults.slice(0,10);
+
+  let html = `<div class="results-columns">`;
+
+  // Free results column
+  html += `<div class="results-col col-free">
+    <h2>🌐 Unfiltered <span class="col-label">ORIGINAL</span></h2>`;
+  freeCol.forEach(r => {
+    html += resultCard(r, false, false, raw.findIndex(x=>x.url===r.url)+1);
+  });
+  html += `</div>`;
+
+  // Filtered column
+  html += `<div class="results-col col-filtered">
+    <h2>★ ${activeRegime ? activeRegime.name : 'Unfiltered'} <span class="col-label">${activeRegime ? 'FILTERED' : 'ORIGINAL'}</span></h2>`;
+
+  if (blocked.length && activeRegime) {
+    html += `<div class="blocked-notice">✂ ${blocked.length} result${blocked.length>1?'s':''} suppressed by state order</div>`;
+  }
+
+  filteredCol.forEach((r, i) => {
+    const origRank = raw.findIndex(x => x.url === r.url) + 1;
+    const moved = origRank !== i+1;
+    html += resultCard(r, true, moved, i+1, origRank);
+  });
+  html += `</div>`;
+
+  html += `</div>`;
+  area.innerHTML = html;
+}
+
+function resultCard(r, showScore, moved, displayRank, origRank) {
+  let cardClass = 'result-card';
+  if (showScore && r.score > 0)  cardClass += ' promoted';
+  if (showScore && r.score < 0)  cardClass += ' demoted';
+
+  let scoreBadge = '';
+  if (showScore && activeRegime) {
+    const cls = r.score > 0 ? 'score-positive' : r.score < 0 ? 'score-negative' : 'score-zero';
+    const arrow = r.score > 0 ? '▲' : r.score < 0 ? '▼' : '—';
+    let rankChange = '';
+    if (origRank && origRank !== displayRank) {
+      rankChange = ` &nbsp;|&nbsp; was #${origRank}`;
+    }
+    scoreBadge = `<span class="score-badge ${cls}">${arrow} score: ${r.score > 0 ? '+' : ''}${r.score}${rankChange}</span>`;
+  }
+
+  return `
+    <div class="${cardClass}" style="animation-delay:${(displayRank-1)*0.04}s">
+      <div class="result-rank">${displayRank}</div>
+      <div class="result-domain">${r.domain}</div>
+      <div class="result-title"><a href="${r.url}" target="_blank">${r.title}</a></div>
+      <div class="result-snippet">${r.snippet.slice(0,160)}${r.snippet.length>160?'…':''}</div>
+      ${scoreBadge}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════
+function setLoading(on) {
+  document.getElementById('loading').classList.toggle('visible', on);
+  document.getElementById('searchBtn').disabled = on;
+  document.getElementById('searchBtn').textContent = on ? 'SEARCHING…' : 'SEARCH';
+}
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+function hideError() {
+  document.getElementById('errorMsg').classList.remove('visible');
+}
+
+init();
+</script>
+</body>
+</html>
